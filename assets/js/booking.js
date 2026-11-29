@@ -62,14 +62,26 @@
   var FAST_BP = ' 다만 <b>혈압약은 검사 당일 아침에도 소량의 물과 함께 복용</b>해 주세요.';
   // 위내시경 — 맑은 생수 한두 모금만 허용. ⚠ TYPES 안에서 쓰이므로 **TYPES 보다 위에** 있어야 한다
   //    (var 는 선언만 끌어올려지고 값은 안 올라가 undefined 가 된다)
-  var PREP_ENDO_FAST =
+  var PREP_ENDO_DIET =
     '<b>오전 위내시경</b>은 <b>전날 저녁 8시까지</b> 기름진 음식·고기·과식을 피해 가볍게 식사한 뒤 금식해 주세요(실질 12시간 이상). ' +
-    '<b>오후 위내시경</b>은 검사 <b>최소 8시간 전까지</b> 가벼운 식사(죽·빵 등)만 드시고 이후 금식해 주세요. 과식·육류·기름진 음식은 피해주세요. ' +
-    '금식 중 수분은 <b>맑은 생수 한두 모금까지만 허용</b>됩니다. 평소 약 복용 시에도 생수만 한두 모금 드시고, 많이 마시지 마세요. ' +
+    '<b>오후 위내시경</b>은 검사 <b>최소 8시간 전까지</b> 가벼운 식사(죽·빵 등)만 드시고 이후 금식해 주세요. 과식·육류·기름진 음식은 피해주세요. ';
+  var PREP_ENDO_COMMON =
     '커피·차·우유·주스·탄산·사탕·껌·흡연은 금지입니다. ' +
     '<b>복부초음파를 함께 받으시면 평소 약 복용 시 생수 한두 모금 외에는 물도 드시지 마세요.</b> ' +
     '<b>혈압약은 검사 당일 아침에도 맑은 생수 한두 모금과 함께 복용</b>해 주세요. ' +
     '<b>검사 전날 야식·과식·기름진 식사 시 8시간이 지나도 위에 음식물이 남아 검사가 중단될 수 있습니다.</b>';
+  var PREP_ENDO_FAST = PREP_ENDO_DIET +
+    '금식 중 수분은 <b>맑은 생수 한두 모금까지만 허용</b>됩니다. 평소 약 복용 시에도 생수만 한두 모금 드시고, 많이 마시지 마세요. ' +
+    PREP_ENDO_COMMON;
+  // 대장 동반 시 일반 생수 허용 안내 대신 약 복용 예외만 안내한다.
+  var PREP_ENDO_BOTH = PREP_ENDO_DIET +
+    '<b>대장내시경을 함께 받으시면 금식 중 물도 드시지 마세요. 평소 약 복용 시에만 맑은 생수 한두 모금이 허용됩니다.</b> ' +
+    '장정결제 복용과 식사 제한은 처방받은 안내를 따라주세요. ' +
+    PREP_ENDO_COMMON + ' ' + PREP_COLON;
+
+  function endoFastPrep(endo) {
+    return endo === 'both' ? PREP_ENDO_BOTH : PREP_ENDO_FAST;
+  }
 
   var PREP_US_UPPER =
     '상복부 초음파는 검사 전 8시간 동안 ' + FAST_FULL + '이 필요합니다. ' +
@@ -108,7 +120,7 @@
       note:'분변검사(대장암검진) 양성 판정을 받으신 분 · 검진 비용 본인부담 없음 · 검사 1주일 전까지 내원 진료 필요',
       warn:PREP_COLON, lead:COLON_LEAD_DAYS, noTogether:true },
     { code:'endo_both',    name:'위+대장내시경', group:'내과', sub:'내시경', res:'ENDO', step:60, need:1,
-      note:'검사 1주일 전까지 내원 진료 필요', warn:PREP_ENDO_FAST + ' ' + PREP_COLON, lead:COLON_LEAD_DAYS },
+      note:'검사 1주일 전까지 내원 진료 필요', warn:PREP_ENDO_BOTH, lead:COLON_LEAD_DAYS },
     // 초음파 — 초음파실 1시간 1명(원장 확정 2026-07-20)
     { code:'us_upper',   name:'상복부 초음파', group:'내과', sub:'초음파', res:'US', step:60, need:1,
       note:'검사 전 8시간 완전 금식(물 포함)', warn:PREP_US_UPPER },
@@ -857,8 +869,8 @@
       // 기본(혈액) 금식 안내와 겹치지 않게 숨긴다
       if (state.type.warn && !(state.type.endoPick && state.endo)) msgs.push(state.type.warn);
       if (state.type.endoOpt) {
-        if (state.endo === 'gastro' || state.endo === 'both') msgs.push(PREP_ENDO_FAST);
-        if (state.endo === 'colon'  || state.endo === 'both') msgs.push(PREP_COLON);
+        if (state.endo === 'gastro' || state.endo === 'both') msgs.push(endoFastPrep(state.endo));
+        if (state.endo === 'colon') msgs.push(PREP_COLON);
       }
     }
     w.innerHTML = msgs.map(function (m) { return '<span>' + m + '</span>'; }).join('');
@@ -984,7 +996,7 @@
                    !!(state.type && state.type.endoOpt && state.endo);
       f.innerHTML = '선택하신 항목 중 <b>금식이 필요한 검사</b>가 있습니다 (' +
         need.map(function (c) { return ADDON_MAP[c].n; }).join(', ') + '). ' +
-        (gastro ? PREP_ENDO_FAST :
+        (gastro ? endoFastPrep(state.endo) :
           (strict ? '검사 전 8시간 동안 <b>물을 포함해 완전히 금식</b>해 주세요.'
                   : FAST_WATER_OK) + FAST_BP);
       f.hidden = false;
