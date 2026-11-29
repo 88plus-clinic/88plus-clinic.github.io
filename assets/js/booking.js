@@ -20,7 +20,7 @@
     if (new URLSearchParams(location.search).get('chg') === '1') {
       var _raw = sessionStorage.getItem('bk_change');
       var _v = _raw ? JSON.parse(_raw) : null;
-      if (_v && _v.no && _v.token && _v.btype) CHG = _v;
+      if (validChange(_v)) CHG = _v;
     }
   } catch (e) { CHG = null; }
   var MIN_LEAD_DAYS = 2;     // 검진·내시경 — 당일·익일 예약 불가
@@ -278,6 +278,25 @@
 
   // ── 유틸 ────────────────────────────────────────
   var $ = function (s, r) { return (r || document).querySelector(s); };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function validDate(s) {
+    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    var p = s.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return d.getFullYear() === +p[0] && d.getMonth() === +p[1] - 1 && d.getDate() === +p[2];
+  }
+  function validChange(v) {
+    return !!(v && typeof v === 'object' && !Array.isArray(v) &&
+      typeof v.no === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(v.no) &&
+      typeof v.token === 'string' && /^[\x21-\x7e]{1,4096}$/.test(v.token) &&
+      typeof v.btype === 'string' && /^[a-z][a-z0-9_]{0,79}$/.test(v.btype) &&
+      validDate(v.date) && typeof v.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v.time) &&
+      typeof v.type_name === 'string' && v.type_name.trim().length > 0 && v.type_name.length <= 200 &&
+      (v.xray == null || typeof v.xray === 'boolean'));
+  }
   var iso = function (d) {
     return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') +
            '-' + String(d.getDate()).padStart(2,'0');
@@ -1410,14 +1429,14 @@
       $('#bkDoneBox').innerHTML =
         // 예약번호는 취소할 때 필요하다 — 맨 위에 크게 보여준다
         ((res && res.reservation_no)
-          ? '<div><span>예약번호</span><b>' + res.reservation_no + '</b></div>' : '') +
-        '<div><span>예약 항목</span><b>' + payload.type_name + '</b></div>' +
+          ? '<div><span>예약번호</span><b>' + esc(res.reservation_no) + '</b></div>' : '') +
+        '<div><span>예약 항목</span><b>' + esc(payload.type_name) + '</b></div>' +
         (addons.length || reasons.length || addonEtc
           ? '<div><span>' + (state.type.reasons ? '내원 목적' : '추가 검사') + '</span><b>' +
-            payload.addons.concat(reasons, addonEtc ? [addonEtc] : []).join(', ') +
+            esc(payload.addons.concat(reasons, addonEtc ? [addonEtc] : []).join(', ')) +
             '</b></div>' : '') +
-        '<div><span>희망 일시</span><b>' + fmtDate(state.date) + ' ' + state.time + '</b></div>' +
-        '<div><span>신청자</span><b>' + name + '</b></div>';
+        '<div><span>희망 일시</span><b>' + esc(fmtDate(state.date)) + ' ' + esc(state.time) + '</b></div>' +
+        '<div><span>신청자</span><b>' + esc(name) + '</b></div>';
       if (res && res.reservation_no && $('#bkGoLookup')) {
         $('#bkGoLookup').href = 'reservation-lookup.html?no=' + encodeURIComponent(res.reservation_no);
       }
@@ -1483,9 +1502,9 @@
     }).then(function () {
       try { sessionStorage.removeItem('bk_change'); } catch (e) {}
       $('#bkDoneBox').innerHTML =
-        '<div><span>예약 항목</span><b>' + CHG.type_name + '</b></div>' +
-        '<div><span>지금 예약</span><b>' + fmtDate(CHG.date) + ' ' + CHG.time + '</b></div>' +
-        '<div><span>변경 요청</span><b>' + fmtDate(state.date) + ' ' + state.time + '</b></div>';
+        '<div><span>예약 항목</span><b>' + esc(CHG.type_name) + '</b></div>' +
+        '<div><span>지금 예약</span><b>' + esc(fmtDate(CHG.date)) + ' ' + esc(CHG.time) + '</b></div>' +
+        '<div><span>변경 요청</span><b>' + esc(fmtDate(state.date)) + ' ' + esc(state.time) + '</b></div>';
       var h = document.querySelector('#bkDoneView .bk-h');
       if (h) h.textContent = '시간 변경을 신청했습니다';
       var note = document.querySelector('#bkDoneView .bk-note');
@@ -1564,8 +1583,8 @@
     var intro = document.querySelector('.bk-intro');
     if (intro) {
       intro.innerHTML =
-        '<p class="bi-lead">지금 예약 <b>' + CHG.type_name + '</b><br>' +
-        fmtDate(CHG.date) + ' ' + CHG.time + '</p>' +
+        '<p class="bi-lead">지금 예약 <b>' + esc(CHG.type_name) + '</b><br>' +
+        esc(fmtDate(CHG.date)) + ' ' + esc(CHG.time) + '</p>' +
         '<ul class="bi-list">' +
         '<li><b>검사 항목은 변경하실 수 없습니다.</b> 항목 변경을 원하시는 경우 ' +
         '<b>예약을 취소하신 뒤 새로 신청</b>해 주세요.</li>' +

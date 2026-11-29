@@ -31,9 +31,12 @@
   };
 
   function fmtDate(iso) {
-    var p = String(iso || '').split('-');
-    if (p.length !== 3) return iso || '';
+    if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '날짜 확인 필요';
+    var p = iso.split('-');
     var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    if (d.getFullYear() !== +p[0] || d.getMonth() !== +p[1] - 1 || d.getDate() !== +p[2]) {
+      return '날짜 확인 필요';
+    }
     return p[0] + '년 ' + (+p[1]) + '월 ' + (+p[2]) + '일(' +
       '일월화수목금토'.charAt(d.getDay()) + ')';
   }
@@ -114,15 +117,16 @@
   }
 
   function card(b) {
-    var st = STATUS[b.status] || { label: b.status, cls: 'wait' };
+    var st = Object.prototype.hasOwnProperty.call(STATUS, b.status)
+      ? STATUS[b.status] : { label: '확인 중', cls: 'wait' };
     return '' +
-      '<div class="lk-card ' + st.cls + '">' +
+      '<div class="lk-card ' + esc(st.cls) + '">' +
         '<div class="lk-card-top">' +
-          '<span class="lk-badge ' + st.cls + '">' + st.label + '</span>' +
+          '<span class="lk-badge ' + esc(st.cls) + '">' + esc(st.label) + '</span>' +
           '<span class="lk-no">예약번호 ' + esc(b.reservation_no) + '</span>' +
         '</div>' +
         '<p class="lk-type">' + esc(b.type_name) + '</p>' +
-        '<p class="lk-when">' + fmtDate(b.date) + ' ' + esc(b.time) + '</p>' +
+        '<p class="lk-when">' + esc(fmtDate(b.date)) + ' ' + esc(b.time) + '</p>' +
         (b.status_msg ? '<p class="lk-msg">' + esc(b.status_msg) + '</p>' : '') +
         (b.status === 'pending' || b.status === 'needs_call' || b.status === 'manual_required'
           ? '<p class="lk-hint">아직 예약이 확정된 것은 아닙니다. ' +
