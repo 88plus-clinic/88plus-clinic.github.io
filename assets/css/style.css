@@ -922,9 +922,9 @@ ol,ul{ margin:0; padding:0; list-style:none; }
   display:inline-block; font-size:12.5px; font-weight:700; color:var(--olive);
   letter-spacing:.14em; margin-bottom:8px; font-feature-settings:'tnum';
 }
-.eg .content-section h3{ font-size:20px; margin-bottom:14px; }
-.eg .content-section h4{
-  font-size:15px; font-weight:700; color:var(--ink); margin:18px 0 8px;
+.eg .content-section h2{ font-size:20px; margin-bottom:14px; }
+.eg .content-section h3{
+  font-size:15px; font-weight:700; color:var(--ink); margin:18px 0 8px; line-height:1.8; letter-spacing:inherit;
 }
 .eg ul.list li, .eg ol.steps li{
   position:relative; font-size:15.5px; color:var(--body); line-height:1.8;
@@ -1371,3 +1371,13 @@ ol,ul{ margin:0; padding:0; list-style:none; }
   /* 모바일은 헤더가 낮고 목차가 알약 줄로 바뀐다 — 위 여백을 다시 줄인다 */
   .eg-wrap{ padding-top:calc(var(--hd-h) + 16px); }
 }
+
+/* 검색·접근성 제목: 기존 레이아웃을 유지 */
+.visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
+.visit h2.sec-label{line-height:1.8}
+.operating-faq{padding:clamp(54px,6vw,80px) 40px;border-top:1px solid var(--line)}
+.operating-faq-in{max-width:1240px;margin:0 auto}
+.operating-faq .faq-item{padding:22px 0;border-top:1px solid var(--line)}
+.operating-faq .faq-q{font-size:18px;margin-bottom:10px;word-break:keep-all}
+.operating-faq .faq-a{font-size:16px;line-height:1.8;word-break:keep-all}
+@media(max-width:768px){.operating-faq{padding:48px 24px}}
